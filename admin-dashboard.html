@@ -1,0 +1,231 @@
+        <nav style="margin-top: 20px;">
+            <a href="#" class="nav-item active" onclick="showTab('dashboard', this)"><i class="fas fa-chart-line"></i> 數據概覽</a>
+            <a href="#" class="nav-item" onclick="showTab('publish', this)"><i class="fas fa-bullhorn"></i> 發布公告</a>
+            <a href="#" class="nav-item" onclick="showTab('court-mgmt', this)"><i class="fas fa-gavel"></i> 開庭管理</a>
+            <a href="#" class="nav-item" onclick="showTab('settings', this)"><i class="fas fa-cog"></i> 系統設定</a>
+            <a href="index.html" class="nav-item" style="margin-top: 50px;"><i class="fas fa-external-link-alt"></i> 返回官網</a>
+            <a href="#" class="nav-item" style="color: #ff4d4d;" onclick="logout()"><i class="fas fa-sign-out-alt"></i> 登出</a>
+        </nav>
+    </aside>
+
+    <main class="main-panel">
+        <!-- ... (頂部資訊不變) ... -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px;">
+            <h1><i class="fas fa-user-circle"></i> 歡迎回來, <span id="admin-user">benzcclas</span></h1>
+            <div id="date-display" style="color: #666; font-weight: 500;"></div>
+        </div>
+
+        <!-- 數據概覽 (略) -->
+        <div id="dashboard" class="tab-content active">
+            <!-- (保持原內容) -->
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <div class="stat-icon" style="background: #0b5394;"><i class="fas fa-eye"></i></div>
+                    <div><p style="color:#888; font-size:0.9rem;">今日累積瀏覽</p><h3>1,284</h3></div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon" style="background: #198754;"><i class="fas fa-users"></i></div>
+                    <div><p style="color:#888; font-size:0.9rem;">目前線上人數</p><h3>42</h3></div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-icon" style="background: #ffc107;"><i class="fas fa-envelope"></i></div>
+                    <div><p style="color:#888; font-size:0.9rem;">待處理信件</p><h3>5</h3></div>
+                </div>
+            </div>
+            <div class="card">
+                <h3><i class="fas fa-chart-area"></i> 24小時流量趨勢</h3>
+                <canvas id="trafficChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <!-- 發布公告 (略) -->
+        <div id="publish" class="tab-content">
+            <div class="card">
+                <h3><i class="fas fa-plus-circle"></i> 新增全站公告</h3>
+                <form id="news-form">
+                    <div class="form-group"><label>公告標題</label><input type="text" id="news-title" required></div>
+                    <div class="form-group"><label>類別</label><select id="news-tag"><option value="公告">一般公告</option><option value="新聞">新聞稿</option></select></div>
+                    <div class="form-group"><label>公告內容</label><textarea id="news-content" required></textarea></div>
+                    <button type="submit" class="btn-submit">確認發布</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 新增：開庭管理頁籤 -->
+        <div id="court-mgmt" class="tab-content">
+            <div class="card">
+                <h3><i class="fas fa-plus-circle"></i> 發布開庭進度</h3>
+                <form id="court-form">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:15px; margin-bottom:15px;">
+                        <div class="form-group"><label>案號 (年)</label><input type="number" id="c-year" value="115"></div>
+                        <div class="form-group"><label>案號 (字)</label><input type="text" id="c-word" value="偵"></div>
+                        <div class="form-group"><label>案號 (號)</label><input type="number" id="c-num" placeholder="1234"></div>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                        <div class="form-group"><label>偵查庭</label><input type="text" id="c-room" placeholder="第 1 偵查庭"></div>
+                        <div class="form-group"><label>預定時間</label><input type="time" id="c-time"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>目前狀態</label>
+                        <select id="c-status">
+                            <option value="待開庭">待開庭</option>
+                            <option value="正在開庭中">正在開庭中</option>
+                            <option value="開庭結束">已結束</option>
+                            <option value="延期">延期</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-submit" style="background:#198754;">更新進度</button>
+                </form>
+            </div>
+            
+            <div class="card">
+                <h3>目前的開庭清單</h3>
+                <div id="court-list-admin" style="margin-top:20px;"></div>
+            </div>
+        </div>
+
+        <!-- 系統設定 (略) -->
+        <div id="settings" class="tab-content">
+            <div class="card">
+                <h3><i class="fas fa-key"></i> 介接金鑰設定</h3>
+                <div class="form-group"><label>Discord Webhook URL</label><input type="text" id="setting-webhook"></div>
+                <button class="btn-submit" onclick="saveSettings()">儲存設定</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ... (原驗證與圖表邏輯) ...
+
+        // 開庭管理邏輯
+        document.getElementById('court-form').onsubmit = (e) => {
+            e.preventDefault();
+            const session = {
+                id: Date.now(),
+                case: `${document.getElementById('c-year').value}年度${document.getElementById('c-word').value}字第${document.getElementById('c-num').value}號`,
+                room: document.getElementById('c-room').value,
+                time: document.getElementById('c-time').value,
+                status: document.getElementById('c-status').value,
+                updated: new Date().toLocaleString('zh-TW')
+            };
+            
+            let sessions = JSON.parse(localStorage.getItem('court_sessions') || '[]');
+            sessions.unshift(session);
+            localStorage.setItem('court_sessions', JSON.stringify(sessions));
+            
+            alert('開庭進度已更新！');
+            renderCourtList();
+            e.target.reset();
+        };
+
+        function renderCourtList() {
+            const list = JSON.parse(localStorage.getItem('court_sessions') || '[]');
+            const container = document.getElementById('court-list-admin');
+            container.innerHTML = list.map(s => `
+                <div style="padding:15px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong>${s.case}</strong> - ${s.room} (${s.time})
+                        <div style="font-size:0.8rem; color:#888;">更新於: ${s.updated}</div>
+                    </div>
+                    <span style="color:#0b5394; font-weight:700;">${s.status}</span>
+                    <button onclick="deleteSession(${s.id})" style="color:red; background:none; border:none; cursor:pointer;"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('') || '<p style="color:#888;">目前尚無開庭資料</p>';
+        }
+
+        function deleteSession(id) {
+            let sessions = JSON.parse(localStorage.getItem('court_sessions') || '[]');
+            sessions = sessions.filter(s => s.id !== id);
+            localStorage.setItem('court_sessions', JSON.stringify(sessions));
+            renderCourtList();
+        }
+
+        // 初始化
+        renderCourtList();
+        
+        // ... (原 showTab, saveSettings, logout 函數) ...
+        function showTab(id, el) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+        }
+        function logout() { localStorage.clear(); window.location.href = 'index.html'; }
+    </script>
+</body>
+</html>
+
+
+    <script>
+        // 驗證登入
+        if (localStorage.getItem('admin_user') !== 'benzcclas') {
+            window.location.href = 'admin-login.html';
+        }
+        document.getElementById('admin-user').innerText = localStorage.getItem('admin_user');
+        document.getElementById('date-display').innerText = new Date().toLocaleDateString('zh-TW', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        // 頁籤切換
+        function showTab(id, el) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+        }
+
+        // 模擬圖表
+        const ctx = document.getElementById('trafficChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                datasets: [{
+                    label: '瀏覽人次',
+                    data: [120, 190, 800, 1200, 1500, 900],
+                    borderColor: '#0b5394',
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: 'rgba(11, 83, 148, 0.1)'
+                }]
+            }
+        });
+
+        // 發布公告同步 Discord
+        document.getElementById('news-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const webhook = localStorage.getItem('webhook_url');
+            if (!webhook) {
+                alert('請先在「系統設定」中填入 Discord Webhook URL');
+                return;
+            }
+
+            const payload = {
+                embeds: [{
+                    title: "📢 官網發布新公告",
+                    color: 15158332, // 紅色
+                    fields: [
+                        { name: "標題", value: document.getElementById('news-title').value },
+                        { name: "類別", value: document.getElementById('news-tag').value },
+                        { name: "內容摘要", value: document.getElementById('news-content').value.substring(0, 50) + "..." }
+                    ],
+                    footer: { text: "由 benzcclas 從後台發布" },
+                    timestamp: new Date().toISOString()
+                }]
+            };
+
+            await fetch(webhook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            alert('公告已同步發送至 Discord！');
+            e.target.reset();
+        };
+
+        function saveSettings() {
+            localStorage.setItem('webhook_url', document.getElementById('setting-webhook').value);
+            alert('設定已儲存！');
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

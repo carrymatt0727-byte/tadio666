@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>檢察官開庭進度查詢 - 臺灣臺島地方檢察署</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header class="main-header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <div class="logo-img-placeholder"><i class="fas fa-balance-scale"></i></div>
+                <div class="logo-text"><h1>臺灣臺島地方檢察署</h1><p>Taiwan Taidao District Prosecutors Office</p></div>
+            </a>
+            <nav class="main-nav"><ul class="nav-menu"><li><a href="index.html">回首頁</a></li><li><a href="guide.html">民眾導覽</a></li><li><a href="protection.html">司法保護</a></li></ul></nav>
+        </div>
+    </header>
+
+    <main class="container" style="padding: 40px 20px;">
+        <h1 style="color: var(--primary-dark); margin-bottom: 10px;">檢察官開庭進度查詢</h1>
+        <p style="color: var(--text-muted); margin-bottom: 30px;">所屬檢察機關檢察官開庭進度即時資訊</p>
+
+        <!-- 注意事項與說明 -->
+        <div class="notice-box" style="background-color: #fff8e1; border-left: 5px solid #ffc107; padding: 20px; border-radius: var(--radius-md); margin-bottom: 40px;">
+            <h4 style="margin-bottom: 10px; color: #856404;"><i class="fa-solid fa-triangle-exclamation"></i> 注意事項與說明：</h4>
+            <ul style="padding-left: 20px; font-size: 0.95rem; line-height: 1.8;">
+                <li>請務必先到法警室完成『當事人報到作業』。</li>
+                <li>本資料僅供參考，如網路異常中斷服務，請依原開庭時間到庭。</li>
+                <li>為節省網路資源，僅可查得今日上午或下午偵查庭開庭進度，本服務不含臨時庭。</li>
+                <li>提醒您，本查詢系統僅需輸入與案件相關之資訊，<strong>勿輸入個人銀行帳戶、密碼或金融相關資料</strong>，以免遭詐騙。如遇可疑訊息，請撥打165反詐騙專線。</li>
+            </ul>
+        </div>
+
+        <!-- 查詢表單 -->
+        <form class="query-form" id="courtQueryForm" style="background: white; padding: 30px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); margin-bottom: 40px;">
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="agency" style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--primary-dark);">選擇機關</label>
+                <select id="agency" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 1rem;">
+                    <option value="TDP">臺灣臺島地方檢察署</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--primary-dark);">輸入案號</label>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="number" id="year" placeholder="年度" style="flex: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <span>年</span>
+                    <input type="text" id="word" placeholder="字別" style="flex: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <span>字第</span>
+                    <input type="number" id="number" placeholder="號" style="flex: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                    <span>號</span>
+                </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 25px;">
+                <label for="sequence" style="display: block; margin-bottom: 8px; font-weight: 600; color: var(--primary-dark);">傳票上之開庭進度查詢序號</label>
+                <input type="text" id="sequence" placeholder="請輸入序號 (如: A1234)" style="width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+            </div>
+            <button type="submit" class="btn-primary" style="border:none; cursor:pointer; width:auto; padding: 15px 40px;">
+                <i class="fa-solid fa-magnifying-glass"></i> 開始查詢
+            </button>
+        </form>
+
+        <!-- 查詢結果區 -->
+        <div id="resultArea">
+            <h3 style="margin-bottom: 20px; color: var(--primary-dark);">查詢結果</h3>
+            <div id="sessions-container">
+                <p style="color:#888;">請輸入案號開始查詢，或查看下方今日所有開庭...</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function loadSessions(filter = '') {
+            const sessions = JSON.parse(localStorage.getItem('court_sessions') || '[]');
+            const container = document.getElementById('sessions-container');
+            
+            const filtered = filter ? sessions.filter(s => s.case.includes(filter)) : sessions;
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="card" style="background:white; padding:20px; border-radius:8px; text-align:center; color:#888;">查無相關開庭進度。</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(s => `
+                <div class="result-card" style="background: white; padding: 25px; border-radius: var(--radius-md); border-left: 5px solid ${s.status === '正在開庭中' ? '#cc0000' : '#0b5394'}; box-shadow: var(--shadow-sm); margin-bottom:20px;">
+                    <div class="status-badge" style="display: inline-block; padding: 5px 12px; background: ${s.status === '正在開庭中' ? '#ffebee' : '#e3f2fd'}; color: ${s.status === '正在開庭中' ? '#cc0000' : '#0d47a1'}; border-radius: 20px; font-size: 0.85rem; font-weight: 700; margin-bottom: 15px;">
+                        <i class="fa-solid ${s.status === '正在開庭中' ? 'fa-play-circle' : 'fa-clock'}"></i> ${s.status}
+                    </div>
+                    <p style="margin-bottom: 10px;"><strong>案號：</strong> ${s.case}</p>
+                    <p style="margin-bottom: 10px;"><strong>偵查庭位置：</strong> ${s.room}</p>
+                    <p style="margin-bottom: 10px;"><strong>預定開庭時間：</strong> ${s.time}</p>
+                    <p style="margin-top: 15px; color: var(--text-muted); font-size: 0.85rem;">
+                        <i class="fa-solid fa-info-circle"></i> 最後更新時間：${s.updated}
+                    </p>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('courtQueryForm').onsubmit = (e) => {
+            e.preventDefault();
+            const year = document.getElementById('year').value;
+            const word = document.getElementById('word').value;
+            const num = document.getElementById('number').value;
+            loadSessions(`${year}年度${word}字第${num}號`);
+        };
+
+        // 初始載入所有
+        loadSessions();
+    </script>
+
+    <footer class="site-footer">
+        <div class="container footer-bottom">
+            <p>&copy; 2026 臺灣臺島地方檢察署 版權所有</p>
+        </div>
+    </footer>
+</body>
+</html>
